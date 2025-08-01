@@ -1,0 +1,91 @@
+rules:
+  # XSS com dangerouslySetInnerHTML
+  - id: react-dangerouslysetinnerhtml
+    patterns:
+      - pattern-inside: |
+          <... dangerouslySetInnerHTML={{ __html: $DATA }} ... />
+    message: >-
+      O uso de 'dangerouslySetInnerHTML' pode expor sua aplicação a ataques de Cross-Site Scripting (XSS)
+      se os dados em '__html' não forem estritamente controlados e sanitizados.
+    languages: [javascript, typescript, tsx, jsx]
+    severity: ERROR
+
+  # Armazenamento inseguro com AsyncStorage
+  - id: insecure-asyncstorage
+    patterns:
+      - pattern-either:
+          - pattern: AsyncStorage.setItem(...)
+          - pattern: import AsyncStorage from '@react-native-async-storage/async-storage'
+    message: >-
+      'AsyncStorage' armazena dados em texto plano. Use 'expo-secure-store' para dados sensíveis.
+    languages: [javascript, typescript]
+    severity: WARNING
+
+  # Segredos hardcoded
+  - id: hardcoded-secret
+    patterns:
+      - pattern-either:
+          - pattern: (SECRET|PASSWORD|TOKEN|API_KEY|PRIVATE_KEY) = "$..."
+          - pattern: (secret|password|token|api_key|private_key) = "$..."
+          - pattern: (Secret|Password|Token|ApiKey|PrivateKey) = "$..."
+    message: >-
+      Possível segredo encontrado no código. Use variáveis de ambiente ou um serviço de segredos.
+    languages: [generic]
+    severity: ERROR
+
+  # console.log em produção
+  - id: debug-log-in-code
+    patterns:
+      - pattern: console.log(...)
+    message: >-
+      'console.log' pode vazar dados sensíveis. Remova antes do deploy.
+    languages: [javascript, typescript]
+    severity: INFO
+
+  ### 📦 NOVAS REGRAS A PARTIR DAQUI ###
+
+  # Uso de eval (execução arbitrária de código)
+  - id: insecure-eval
+    pattern: eval(...)
+    message: >-
+      O uso de 'eval' permite execução de código arbitrário e deve ser evitado a todo custo.
+    languages: [javascript, typescript]
+    severity: ERROR
+
+  # Fetch inseguro (sem HTTPS)
+  - id: insecure-fetch
+    pattern: fetch("http://$URL", ...)
+    message: >-
+      Requisições 'fetch' devem sempre usar HTTPS para evitar ataques de interceptação (MITM).
+    languages: [javascript, typescript]
+    severity: WARNING
+
+  # Variáveis de ambiente expostas no app
+  - id: exposed-env-vars
+    pattern: process.env.$VAR
+    message: >-
+      Evite expor variáveis de ambiente no código client-side. Qualquer valor incluído no bundle pode ser lido por terceiros.
+    languages: [javascript, typescript]
+    severity: WARNING
+
+  # Endpoints de API hardcoded (ex: IPs, URLs fixas)
+  - id: hardcoded-api-endpoint
+    pattern: '"http://$HOST/api/$ENDPOINT"'
+    message: >-
+      Endpoints de API não devem ser hardcoded em produção. Use arquivos de configuração ou variáveis de ambiente.
+    languages: [javascript, typescript]
+    severity: WARNING
+
+  # Uso inseguro de WebView
+  - id: insecure-webview
+    patterns:
+      - pattern: <WebView ... />
+      - metavariable-pattern:
+          metavariable: $X
+          pattern: |
+            <WebView originWhitelist={$LIST} ... />
+    message: >-
+      Certifique-se de que o WebView não está permitindo acesso a domínios externos sem validação.
+      O uso incorreto pode permitir ataques como phishing e roubo de dados.
+    languages: [tsx, jsx]
+    severity: ERROR

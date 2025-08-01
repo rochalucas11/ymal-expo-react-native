@@ -1,0 +1,43 @@
+name: Semgrep Security Scan
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  semgrep:
+    name: Static Code Analysis (Semgrep)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python (Semgrep CLI needs Python)
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Install Semgrep CLI
+        run: pip install semgrep
+
+      - name: Run Semgrep with custom rules
+        run: |
+          semgrep --config .semgrep/rules.yml src/ || true
+
+        # A flag "|| true" evita que o job quebre em findings — remova se quiser falhar o build com findings.
+
+      - name: Upload Semgrep Report (opcional)
+        if: always()
+        run: |
+          mkdir -p reports
+          semgrep --config .semgrep/rules.yml src/ --json > reports/semgrep-report.json
+
+      # Exemplo opcional: salvar o relatório como artefato
+      - name: Save report as artifact (optional)
+        uses: actions/upload-artifact@v4
+        with:
+          name: semgrep-report
+          path: reports/semgrep-report.json
